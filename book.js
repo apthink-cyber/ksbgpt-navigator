@@ -1078,7 +1078,7 @@
 
   /* ---------------- boot ---------------- */
   function loadBase() {
-    return fetch('prompts.json?t=' + Date.now(), { cache: 'no-store' })
+    return fetch('prompts.json?v=3&t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();

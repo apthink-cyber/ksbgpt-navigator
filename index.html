@@ -283,7 +283,7 @@
   .checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .checks input { accent-color: var(--accent); }
   #prompt {
-    width: 100%; min-height: 380px;
+    width: 100%; min-height: 460px;
     border: 1.5px solid var(--line); background: var(--surface-2);
     border-radius: 12px; padding: 14px;
     font-size: 13px; line-height: 1.72; font-family: "D2Coding", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -741,6 +741,7 @@
             <div><label>말투</label><select id="optTone"><option value="">자동</option><option>격식 있고 전문적인</option><option>친근하고 쉬운</option><option>간결하고 단호한</option><option>설득력 있는</option></select></div>
             <div><label>분량</label><select id="optLength"><option value="">자동</option><option>짧게 (핵심만)</option><option>보통</option><option>자세하게</option></select></div>
             <div><label>결과 형식</label><select id="optFormat"><option value="">자동</option><option>개조식(bullet)</option><option>표 중심</option><option>줄글(문단)</option><option>단계별 목록</option></select></div>
+            <div><label>제외 범위 / 피해야 할 점</label><select id="optAvoid"><option value="">자동 (빈칸으로 두기)</option><option value="범위 밖 주제·요청하지 않은 내용은 제외하고 요청한 범위만 다룰 것">범위 밖 주제 제외</option><option value="추측·전망·일반론은 제외하고 확인된 사실만 다룰 것">추측·전망 제외</option><option value="과장·홍보성 표현과 수식어를 최소화할 것">과장·수식어 최소화</option><option value="경쟁사·민감정보 등 언급 금지 대상은 제외할 것">민감정보·외부 비교 제외</option><option value="없음 — 요청한 범위만 다루되 별도 제한은 두지 않음">없음</option></select></div>
             <div><label>응답 언어</label><select id="optLang"><option value="한국어">한국어</option><option value="영어">영어</option><option value="한국어와 영어 병기">한국어+영어</option></select></div>
             <div><label>프롬프트 형식</label><select id="optStyle"><option value="auto">자동 (모델에 맞춤)</option><option value="md">Markdown</option><option value="xml">XML 태그</option></select></div>
           </div>
@@ -749,6 +750,8 @@
             <label><input type="checkbox" id="chkAsk" checked> 정보 부족 시 먼저 질문</label>
             <label><input type="checkbox" id="chkVerify" checked> 스스로 검토하기</label>
             <label><input type="checkbox" id="chkNoGuess" checked> 추측 금지</label>
+            <label><input type="checkbox" id="chkEdge" checked> 반론·예외/리스크 점검</label>
+            <label><input type="checkbox" id="chkFewShot"> 예시(Few-shot) 슬롯 포함</label>
           </div>
         </details>
 
@@ -766,6 +769,7 @@
       <p class="page-note">
         ※ 모델 순위는 실제 성능 측정값이 아닌 <b>추정치</b>입니다. 모델 등급·세대·제조사별 강점을 바탕으로 매긴 점수이니 참고용으로 활용하세요.<br>
         입력한 내용은 브라우저 밖으로 전송되지 않습니다. (프롬프트 북 동기화를 켠 경우에만 내가 저장한 프롬프트가 GitHub 비공개 저장소로 전송됩니다.)
+        프롬프트 구성은 최신 트렌드(v2): 역할·판단 기준 → 성공 기준 → 근거/사실·추정 구분 → BLUF·구조화 본론 → 한계·가정·다음 액션.
       </p>
     </div>
   </section>
@@ -804,7 +808,7 @@
       <footer class="foot">
         <span>[대괄호] 또는 【괄호】 부분은 상황에 맞게 채워 넣으세요.</span>
         <span class="dot" aria-hidden="true"></span>
-        <span>수정·추가한 프롬프트는 이 브라우저에 저장되고, 동기화를 켜면 GitHub 비공개 저장소에 함께 보관됩니다.</span>
+        <span>기본 프롬프트 12종(2026-12-16 · v2) · 수정·추가한 프롬프트는 이 브라우저에 저장되고, 동기화를 켜면 GitHub 비공개 저장소에 함께 보관됩니다.</span>
         <span class="dot" aria-hidden="true"></span>
         <span id="stamp">불러오는 중…</span>
       </footer>
@@ -871,7 +875,7 @@
   </div>
   <div class="sheet-body">
     <div class="stat-row" id="stats"></div>
-    <p class="hint-text">기본 프롬프트는 <code>prompts.json</code>에서 불러오고, 내가 추가·수정·숨긴 내용은 이 브라우저(localStorage)에만 저장됩니다.</p>
+    <p class="hint-text">기본 프롬프트 12종(v2 · 2026-12-16)은 <code>prompts.json</code>에서 불러오고, 내가 추가·수정·숨긴 내용은 이 브라우저(localStorage)에만 저장됩니다.</p>
 
     <div class="divider"></div>
 
@@ -1007,7 +1011,7 @@ window.AppTabs = (function () {
 })();
 </script>
 <script src="sync.js?v=3"></script>
-<script src="book.js?v=7" defer></script>
-<script src="navigator.js?v=1" defer></script>
+<script src="book.js?v=8" defer></script>
+<script src="navigator.js?v=2" defer></script>
 </body>
 </html>

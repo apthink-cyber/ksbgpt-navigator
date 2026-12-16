@@ -1101,7 +1101,9 @@
           })
         };
         state.ready = true;
-        $('#stamp').textContent = base.updated ? ('기본 데이터 업데이트 ' + base.updated + ' · v' + base.version) : ('v' + base.version);
+        $('#stamp').textContent = base.updated
+          ? ('기본 데이터 업데이트 ' + base.updated + (/v\d+/.test(base.updated) ? '' : ' · v' + base.version))
+          : ('v' + base.version);
         renderAll();
       })
       .catch(function (err) {

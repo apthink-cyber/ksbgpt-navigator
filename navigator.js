@@ -764,7 +764,7 @@
 
     /* 3) 작업 절차 — 작업 유형별 단계 + 보조 관점 절차 */
     const subSteps = subs.length
-      ? subs.reduce((a,s)=>a.concat(s.steps.slice(0,2).map(t=>`[${s.label}] ${t}`)), [])
+      ? subs.reduce((a,s)=>a.concat(s.steps.slice(0,2).map(t=>`${s.label} 관점 — ${t}`)), [])
       : [];
 
     const wf = (list) => numbered(list) + (subSteps.length ? "\n\n보조 관점 추가 절차:\n" + bullets(subSteps.map(s=>`- ${s}`)) : "");
@@ -772,7 +772,7 @@
     /* 4) 산출물 구조 — 작업 유형별 템플릿 + 공통 꼬리 섹션 */
     const outFormat = v("optFormat") || "제목·소제목이 있는 구조화된 형식 (표·체크리스트 활용)";
     const sections = main.template.slice();
-    if(subs.length) sections.push(`보조 관점 반영 — [${subs.map(s=>s.label).join(", ")}] 관점의 표·점검 항목이 요청 범위에 있으면 본문 안에 추가`);
+    if(subs.length) sections.push(`보조 관점 반영 — ${subs.map(s=>s.label).join(", ")} 관점의 표·점검 항목이 요청 범위에 있으면 본문 안에 추가`);
     if(c("chkEdge")) sections.push("반론·예외·리스크 점검 — 반대 논거, 예외 상황, 실패 시나리오와 각각의 대응·완화책, '결론이 바뀔 조건' (최소 3개)");
     sections.push("한계·가정·추가 확인 필요 — 데이터 공백, 적용 범위, 불확실성, 확인 필요 항목");
     sections.push("다음 액션 — 담당·기한·우선순위가 붙은 실행 항목");
@@ -781,7 +781,7 @@
     /* 5) 요구사항 — 주 유형은 필수, 보조 관점은 '요청 범위에 포함될 때만' 적용 */
     const reqs = uniq([...main.req]);
     const subReqs = [];
-    subs.forEach(s=>s.req.slice(0,2).forEach(t=>subReqs.push(`[${s.label}] ${t}`)));
+    subs.forEach(s=>s.req.slice(0,2).forEach(t=>subReqs.push(`${s.label} 관점: ${t}`)));
     const reqBlock = numbered(reqs) + (subReqs.length
       ? "\n\n보조 관점 요구사항 (요청 범위에 포함될 때만 적용)\n" + bullets(subReqs.map(x=>"- " + x))
       : "");

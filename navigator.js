@@ -701,7 +701,11 @@
   function selectModel(i){
     state.selected = state.ranking[i];
     renderRanking();
+    const keep = {...state.blanks};   /* 모델을 바꿔도 채운 빈칸 값은 유지 */
     buildPrompt();
+    const now = findBlanks(state.tpl);
+    for(const k in keep) if(now.includes(k)) state.blanks[k] = keep[k];
+    renderBlanks(); renderPrompt();
   }
 
   /* ===================== 6. 프롬프트 생성 ===================== */

@@ -1,478 +1,1010 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ksbgpt 도우미 · 모델 추천 & 프롬프트 작성</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ksbgpt 도우미 · 모델 추천 &amp; 나만의 프롬프트 북</title>
+<meta name="description" content="할 일만 적으면 알맞은 AI 모델과 프롬프트를 만들고, 나만의 프롬프트 북에 저장해 폰·PC에서 함께 쓰는 도구">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/%3E%3Cpath d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+  window.__pbErrors = [];
+  window.addEventListener('error', function (e) { window.__pbErrors.push(String(e.message || e.error)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__pbErrors.push('rejection: ' + String(e.reason)); });
+  (function () {
+    try {
+      var t = localStorage.getItem('promptbook.theme');
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  })();
+</script>
 <style>
-  :root{--main:#4f46e5;--main-l:#eef2ff;--bg:#f6f7fb;--text:#1f2937;--sub:#6b7280;--line:#e5e7eb;--yellow:#fef9c3;--yellow-b:#facc15;}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
-  .wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px}
-  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px}
-  header h1{margin:0;font-size:1.6rem}
-  header p{margin:2px 0 0;color:var(--sub);font-size:.95rem}
-  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-  .step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:1.15rem;font-weight:700}
-  .num{width:30px;height:30px;border-radius:50%;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0}
-  textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:14px;font-size:1rem;font-family:inherit;resize:vertical;outline:none}
-  textarea:focus,input:focus,select:focus{border-color:var(--main)}
-  #task{min-height:110px}
-  .examples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
-  .examples span{font-size:.85rem;color:var(--sub);align-self:center}
-  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem;cursor:pointer}
-  .chip:hover{border-color:var(--main);color:var(--main)}
-  .btn{border:none;border-radius:12px;padding:12px 20px;font-size:1rem;font-weight:600;cursor:pointer;font-family:inherit}
-  .btn-main{background:var(--main);color:#fff;width:100%;padding:15px;font-size:1.08rem}
-  .btn-main:hover{background:#4338ca}
-  .btn-sub{background:var(--main-l);color:var(--main)}
-  .btn-reset{background:#fff;border:1.5px solid #fca5a5;color:#dc2626}
-  .btn-reset:hover{background:#fef2f2}
-  .hint{font-size:.82rem;color:var(--sub);text-align:center;margin-top:8px}
-  .hidden{display:none!important}
-  .winner{background:linear-gradient(135deg,#eef2ff,#f5f3ff);border:2px solid var(--main);border-radius:14px;padding:18px 20px;margin-bottom:14px}
-  .winner .medal{font-size:.9rem;color:var(--main);font-weight:700}
-  .winner .name{font-size:1.6rem;font-weight:800;margin:2px 0}
-  .winner .why{color:#374151;font-size:.95rem}
-  .winner .tip{margin-top:8px;font-size:.88rem;color:var(--sub)}
-  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-  .tag{background:var(--main-l);color:var(--main);border-radius:6px;padding:2px 9px;font-size:.8rem;font-weight:600}
-  .rank-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer}
-  .rank-row:hover{background:#f9fafb}
-  .rank-row.sel{background:var(--main-l)}
-  .rank-row .r{width:28px;font-weight:700;color:var(--sub)}
-  .rank-row .n{width:170px;font-weight:600}
-  .bar{flex:1;height:9px;background:#f1f5f9;border-radius:9px;overflow:hidden}
-  .bar i{display:block;height:100%;background:#a5b4fc;border-radius:9px}
-  .rank-row .s{width:44px;text-align:right;font-size:.9rem;color:var(--sub)}
-  .small{font-size:.82rem;color:var(--sub)}
-  .blanks{background:var(--yellow);border:1.5px solid var(--yellow-b);border-radius:12px;padding:14px 16px;margin-bottom:14px}
-  .blanks h4{margin:0 0 10px;font-size:.95rem}
-  .blank-item{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-  .blank-item label{width:150px;font-size:.88rem;font-weight:600;flex-shrink:0}
-  .blank-item input{flex:1;border:1px solid #e5d27a;border-radius:8px;padding:8px 10px;font-size:.92rem;font-family:inherit;outline:none;background:#fff}
-  #prompt{min-height:380px;font-size:.92rem;font-family:"D2Coding","Consolas","Malgun Gothic",monospace;background:#fcfcfd}
-  details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px}
-  summary{cursor:pointer;font-weight:600;font-size:.95rem}
-  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
-  .opts label{font-size:.82rem;color:var(--sub);display:block;margin-bottom:3px}
-  .opts select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:inherit}
-  .checks{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.9rem}
-  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-  .actions .btn{flex:1;min-width:130px}
-  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 20px;border-radius:999px;font-size:.92rem;opacity:0;transition:.3s;pointer-events:none}
-  .toast.show{opacity:1}
-  footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:24px}
-  @media(max-width:600px){.rank-row .n{width:120px;font-size:.88rem}.blank-item{flex-direction:column;align-items:stretch}.blank-item label{width:auto}}
+  :root {
+    --bg: #f4f5f8;
+    --surface: #ffffff;
+    --surface-2: #f8f9fb;
+    --text: #15181e;
+    --text-2: #3d4452;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --line-soft: #eef0f3;
+    --accent: #4f46e5;
+    --accent-2: #6d5ef0;
+    --accent-soft: #eef0ff;
+    --accent-line: #d9dcff;
+    --accent-text: #4338ca;
+    --on-accent: #ffffff;
+    --ok: #0f8a4a;
+    --ok-soft: #e7f6ed;
+    --warn-soft: #fff4e5;
+    --danger: #d14343;
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 28px -16px rgba(16, 24, 40, .22);
+    --radius: 16px;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1014;
+    --surface: #171a20;
+    --surface-2: #1c2027;
+    --text: #e7e9ee;
+    --text-2: #c6cbd6;
+    --muted: #98a0ad;
+    --line: #272d37;
+    --line-soft: #212630;
+    --accent: #8b8cf7;
+    --accent-2: #a29bfa;
+    --accent-soft: #212443;
+    --accent-line: #33365f;
+    --accent-text: #c2c3ff;
+    --on-accent: #14161c;
+    --ok: #4ade80;
+    --ok-soft: #16301f;
+    --warn-soft: #33281a;
+    --danger: #f87171;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 12px 30px -18px rgba(0, 0, 0, .9);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .hidden { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 520px at 12% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+      radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, #06b6d4 7%, transparent), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+
+  .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar .wrap { padding-top: 15px; }
+
+  .head-row { display: flex; align-items: center; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark {
+    width: 40px; height: 40px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    color: #fff;
+    background: linear-gradient(145deg, var(--accent-2), var(--accent));
+    box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+  [data-theme="dark"] .brand-mark { color: #14161c; }
+  .brand-mark svg { width: 21px; height: 21px; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .brand .sub { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 38px; padding: 0 13px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 10px;
+    font-size: 13.5px; font-weight: 600;
+    color: var(--text-2);
+    box-shadow: var(--shadow-sm);
+    transition: background .15s, border-color .15s, transform .1s, color .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--text); }
+  .btn:active { transform: translateY(1px); }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.icon { width: 38px; padding: 0; }
+  .btn.primary {
+    background: linear-gradient(145deg, var(--accent-2), var(--accent));
+    border-color: transparent; color: var(--on-accent);
+    box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--accent) 90%, transparent);
+  }
+  .btn.primary:hover { color: var(--on-accent); filter: brightness(1.05); }
+  .btn.ghost { background: transparent; box-shadow: none; }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 9px; }
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+  .btn.block { width: 100%; height: 48px; font-size: 15.5px; border-radius: 12px; }
+
+  /* ---------- 화면(탭) 전환 ---------- */
+  .mode-tabs {
+    display: flex; gap: 7px;
+    padding: 13px 0 12px; margin: 0 -20px; padding-left: 20px; padding-right: 20px;
+    overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .mode-tabs::-webkit-scrollbar { display: none; }
+  .mode-tab {
+    flex: 0 0 auto;
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 38px; padding: 0 15px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 13.5px; font-weight: 700;
+    letter-spacing: -.01em;
+    box-shadow: var(--shadow-sm);
+    transition: all .15s;
+  }
+  .mode-tab:hover { border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); }
+  .mode-tab .badge {
+    font-size: 11px; font-weight: 800; color: var(--muted);
+    background: var(--surface-2); border-radius: 999px; padding: 1px 7px; min-width: 18px; text-align: center;
+  }
+  .mode-tab[aria-selected="true"] {
+    background: linear-gradient(145deg, var(--accent-2), var(--accent));
+    border-color: transparent; color: var(--on-accent);
+    box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--accent) 90%, transparent);
+  }
+  .mode-tab[aria-selected="true"] .badge { background: color-mix(in srgb, #fff 22%, transparent); color: inherit; }
+
+  main { padding: 22px 0 44px; }
+  .view[hidden] { display: none !important; }
+
+  /* ================= TAB 1 · 모델 추천 & 생성 ================= */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .panel.hidden { display: none !important; }
+  .step { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+  .num {
+    width: 30px; height: 30px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--accent-2), var(--accent));
+    color: var(--on-accent); font-size: 14px; font-weight: 800;
+  }
+  #task {
+    width: 100%; min-height: 110px;
+    border: 1.5px solid var(--line); background: var(--surface);
+    border-radius: 12px; padding: 13px 14px;
+    font-size: 15px; font-family: inherit; line-height: 1.6;
+    resize: vertical; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  #task:focus, #prompt:focus, .opts select:focus {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .examples { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 16px; }
+  .examples > span { font-size: 12.5px; color: var(--muted); align-self: center; }
+  .ex-chip {
+    border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--text-2); border-radius: 999px;
+    padding: 6px 11px; font-size: 12.5px; font-weight: 600;
+    transition: all .15s;
+  }
+  .ex-chip:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent-text); }
+  .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 9px; }
+  .small { font-size: 12.5px; color: var(--muted); }
+
+  .cat-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+  .cat-tag {
+    background: var(--accent-soft); color: var(--accent-text);
+    border: 1px solid var(--accent-line); border-radius: 7px;
+    padding: 2px 9px; font-size: 12px; font-weight: 700;
+  }
+
+  .winner {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), color-mix(in srgb, #a855f7 9%, var(--surface)));
+    border: 2px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+    border-radius: 14px; padding: 16px 18px; margin-bottom: 12px;
+  }
+  .winner .medal { font-size: 12.5px; color: var(--accent-text); font-weight: 800; }
+  .winner .name { font-size: 24px; font-weight: 800; margin: 2px 0; letter-spacing: -.025em; }
+  .winner .why { color: var(--text-2); font-size: 13.5px; }
+  .winner .tip { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+
+  .rank-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 10px;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .rank-row:hover { background: var(--surface-2); }
+  .rank-row.sel { background: var(--accent-soft); border-color: var(--accent-line); }
+  .rank-row .r { width: 30px; flex: 0 0 auto; font-weight: 700; color: var(--muted); font-size: 12.5px; }
+  .rank-row .n { width: 172px; flex: 0 0 auto; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { flex: 1 1 auto; height: 9px; min-width: 40px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 9px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 9px; }
+  .rank-row .s { width: 42px; flex: 0 0 auto; text-align: right; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .blanks {
+    background: var(--warn-soft);
+    border: 1.5px solid color-mix(in srgb, #f59e0b 32%, var(--line));
+    border-radius: 12px; padding: 13px 15px; margin-bottom: 14px;
+  }
+  .blanks h4 { margin: 0 0 10px; font-size: 13.5px; }
+  .blank-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .blank-item label { width: 150px; flex: 0 0 auto; font-size: 12.5px; font-weight: 600; }
+  .blank-item input {
+    flex: 1 1 auto; min-width: 0;
+    border: 1px solid color-mix(in srgb, #f59e0b 30%, var(--line));
+    background: var(--surface); border-radius: 8px;
+    padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none;
+  }
+  details.opts-box {
+    border: 1px solid var(--line); background: var(--surface);
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;
+  }
+  details.opts-box summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+  .opts label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .opts select { width: 100%; padding: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; }
+  .checks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: 13px; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .checks input { accent-color: var(--accent); }
+  #prompt {
+    width: 100%; min-height: 380px;
+    border: 1.5px solid var(--line); background: var(--surface-2);
+    border-radius: 12px; padding: 14px;
+    font-size: 13px; line-height: 1.72; font-family: "D2Coding", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .actions .btn { flex: 1 1 150px; height: 42px; }
+  .page-note { font-size: 12px; color: var(--muted); line-height: 1.7; text-align: center; margin: 18px 0 0; }
+
+  /* ================= TAB 2 · 프롬프트 북 ================= */
+  .search-row { display: flex; align-items: center; gap: 12px; }
+  .search { position: relative; flex: 1 1 auto; min-width: 0; }
+  .search svg.ico {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    width: 17px; height: 17px; color: var(--muted); pointer-events: none;
+  }
+  .search input {
+    width: 100%; height: 44px;
+    padding: 0 86px 0 40px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 12px;
+    font-size: 14.5px;
+    outline: none;
+    box-shadow: var(--shadow-sm);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search input::placeholder { color: var(--muted); }
+  .search input:focus {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .search .hint {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; color: var(--muted); margin: 0; text-align: left;
+  }
+  .search .hint kbd {
+    font-family: inherit; font-size: 11px;
+    padding: 2px 6px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--muted);
+  }
+  .search .clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; border: 0; border-radius: 8px;
+    background: var(--surface-2); color: var(--muted);
+    display: none; place-items: center;
+  }
+  .search.has-value .clear { display: grid; }
+  .search.has-value .hint { display: none; }
+  .search .clear svg { width: 14px; height: 14px; }
+  .count { flex: 0 0 auto; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .count b { color: var(--text-2); font-weight: 700; }
+
+  .book-tools { display: flex; align-items: center; gap: 10px; margin: 12px 0 16px; }
+  .tabs {
+    display: flex; gap: 8px; flex: 1 1 auto; min-width: 0;
+    overflow-x: auto; overflow-y: hidden;
+    padding: 2px 0;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto;
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 34px; padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 13.5px; font-weight: 600;
+    transition: all .15s;
+  }
+  .tab:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
+  .tab .n {
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+    background: var(--surface-2); border-radius: 999px; padding: 1px 6px;
+    min-width: 20px; text-align: center;
+  }
+  .tab[aria-selected="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent-text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .tab[aria-selected="true"] .n { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
+  .book-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(312px, 1fr)); gap: 16px; align-items: start; }
+  .card {
+    position: relative;
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 16px 14px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .18s, border-color .18s, transform .18s;
+  }
+  .card:hover { box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+  .card.open { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: var(--shadow); }
+  @media (min-width: 900px) { .card.open { grid-column: span 2; } }
+  @keyframes cardflash {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+    100% { box-shadow: 0 0 0 16px transparent; }
+  }
+  .card.flash { border-color: color-mix(in srgb, var(--accent) 65%, var(--line)); animation: cardflash 1.5s ease-out 1; }
+
+  .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .chip {
+    font-size: 11.5px; font-weight: 700; letter-spacing: -.01em;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: 999px; padding: 2px 9px;
+    white-space: nowrap;
+  }
+  .flag {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: 999px; padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .card-top .spacer { flex: 1 1 auto; }
+  .card h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; letter-spacing: -.02em; line-height: 1.42; word-break: keep-all; }
+  .card .desc {
+    margin: 0 0 12px;
+    font-size: 13px; color: var(--muted);
+    line-height: 1.6;
+    min-height: 3.2em;
+    word-break: keep-all;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; min-height: 22px; }
+  .tag {
+    font-size: 11.5px; color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 7px; padding: 1px 7px;
+  }
+  .card-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+  .copy {
+    flex: 1 1 auto;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 38px; border-radius: 10px;
+    border: 1px solid transparent;
+    background: linear-gradient(145deg, var(--accent-2), var(--accent));
+    color: var(--on-accent); font-size: 13.5px; font-weight: 700;
+    box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--accent) 95%, transparent);
+    transition: filter .15s, transform .1s, background .2s;
+  }
+  .copy svg { width: 16px; height: 16px; }
+  .copy:hover { filter: brightness(1.06); }
+  .copy:active { transform: translateY(1px); }
+  .copy.done {
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-weight: 800;
+    border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+    box-shadow: none;
+  }
+  .toggle {
+    flex: 0 0 auto;
+    height: 38px; padding: 0 12px;
+    border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--text-2);
+    font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: all .15s;
+  }
+  .toggle:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .toggle svg { width: 14px; height: 14px; transition: transform .2s; }
+  .card.open .toggle svg { transform: rotate(180deg); }
+  .card-body { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 14px; }
+  .preview {
+    max-height: 340px; overflow: auto;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    padding: 12px 13px;
+    font-size: 13px; line-height: 1.75;
+    color: var(--text-2);
+    white-space: pre-wrap; word-break: break-word;
+    -webkit-overflow-scrolling: touch;
+  }
+  .var {
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+    color: var(--accent-text);
+    border-radius: 5px; padding: 0 3px;
+    font-weight: 700;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .var.filled { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+  .vars-title { display: flex; align-items: center; gap: 7px; margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .01em; }
+  .vars-title span.line { flex: 1 1 auto; height: 1px; background: var(--line); }
+  .vars { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 700px) { .vars.two { grid-template-columns: 1fr 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid var(--line); background: var(--surface);
+    border-radius: 9px; padding: 8px 10px; font-size: 13px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .card-tools { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .card-tools .spacer { flex: 1 1 auto; }
+  .note {
+    font-size: 11.5px; color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 9px;
+    padding: 8px 10px; margin-top: 12px; line-height: 1.6;
+  }
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 64px 20px;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+  }
+  .empty svg { width: 34px; height: 34px; opacity: .55; margin-bottom: 10px; }
+  .empty p { margin: 0 0 4px; font-size: 14.5px; font-weight: 600; color: var(--text-2); }
+  .empty small { font-size: 12.5px; }
+
+  footer.foot {
+    border-top: 1px solid var(--line);
+    margin-top: 22px; padding: 16px 0 8px;
+    font-size: 12px; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+  }
+  footer.foot .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--line); }
+
+  /* ---------- toast ---------- */
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 12px);
+    z-index: 90;
+    background: #1b1f27; color: #fff;
+    border: 1px solid rgba(255,255,255,.08);
+    padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600;
+    box-shadow: 0 14px 34px -12px rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  [data-theme="dark"] #toast { background: #e9ecf3; color: #14171c; }
+
+  /* ---------- dialogs ---------- */
+  dialog.sheet {
+    width: min(660px, calc(100vw - 28px));
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-bottom));
+    padding: 0; border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface); color: var(--text);
+    box-shadow: 0 30px 80px -30px rgba(0,0,0,.5);
+    overflow: hidden;
+  }
+  dialog.sheet::backdrop { background: rgba(11, 14, 20, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  dialog.sheet[open] { display: flex; flex-direction: column; }
+  dialog.sheet > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; margin: 0; }
+  .sheet-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 16px 18px; border-bottom: 1px solid var(--line);
+    background: var(--surface); flex: 0 0 auto;
+  }
+  .sheet-head h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+  .sheet-head .btn { margin-left: auto; }
+  .sheet-body {
+    padding: 16px 18px;
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  .sheet-foot {
+    display: flex; align-items: center; gap: 8px;
+    padding: 13px 18px; border-top: 1px solid var(--line);
+    background: var(--surface-2); flex: 0 0 auto;
+    padding-bottom: calc(13px + env(safe-area-inset-bottom));
+  }
+  .sheet-foot .spacer { flex: 1 1 auto; }
+  .sheet-body .field { margin-bottom: 12px; }
+  .sheet-body .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  @media (max-width: 560px) {
+    dialog.sheet {
+      width: 100vw; max-width: 100vw;
+      max-height: calc(100vh - env(safe-area-inset-bottom));
+      max-height: calc(100dvh - env(safe-area-inset-bottom));
+      margin: auto 0 0; border-radius: 18px 18px 0 0; border-bottom: 0;
+    }
+    .sheet-body .row2 { grid-template-columns: 1fr; }
+  }
+
+  .sec-title { font-size: 12.5px; font-weight: 700; color: var(--text-2); margin: 4px 0 8px; }
+  .hint-text { font-size: 12px; color: var(--muted); line-height: 1.65; margin: 6px 0 0; }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .stat {
+    font-size: 11.5px; font-weight: 700; color: var(--text-2);
+    background: var(--surface-2); border: 1px solid var(--line-soft);
+    border-radius: 8px; padding: 3px 9px;
+  }
+  .stat b { color: var(--accent-text); }
+  .divider { height: 1px; background: var(--line); margin: 16px 0; }
+  textarea#importText { min-height: 110px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .radio-row { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+  .radio-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .radio-row input { accent-color: var(--accent); }
+  .warn-box {
+    background: var(--warn-soft); border: 1px solid color-mix(in srgb, #f59e0b 30%, var(--line));
+    border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.65; color: var(--text-2);
+  }
+  .kbd { font-size: 11px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); }
+
+  /* ---------- GitHub 동기화 ---------- */
+  #syncBtn.sync-on { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+  #syncBtn.sync-err { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); color: var(--danger); }
+  #syncBtn.sync-busy svg { animation: spinespin 1s linear infinite; }
+  @keyframes spinespin { to { transform: rotate(360deg); } }
+  .sync-info {
+    font-size: 12px; color: var(--muted); line-height: 1.6;
+    background: var(--surface-2); border: 1px solid var(--line-soft);
+    border-radius: 10px; padding: 9px 11px; margin: 0 0 13px;
+  }
+  .sync-info.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 28%, var(--line)); }
+  .sync-info.err { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 28%, var(--line)); }
+  .tok-row { display: flex; gap: 6px; }
+  .tok-row input { flex: 1 1 auto; min-width: 0; }
+  .sync-msg {
+    font-size: 12px; line-height: 1.6; padding: 9px 11px; margin-top: 10px;
+    border-radius: 9px; background: var(--surface-2); color: var(--muted); word-break: break-word;
+  }
+  .sync-msg.ok { color: var(--ok); background: var(--ok-soft); }
+  .sync-msg.err { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+  .guide { margin-top: 14px; font-size: 12.5px; color: var(--text-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; }
+  .guide summary { cursor: pointer; font-weight: 700; color: var(--accent-text); }
+  .guide ol { margin: 8px 0 0; padding-left: 18px; line-height: 1.8; }
+  .guide code { font-size: 11.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+  .guide a { color: var(--accent-text); }
+
+  @media (max-width: 620px) {
+    .wrap { padding: 0 14px; }
+    .topbar .wrap { padding-top: 12px; }
+    .brand .sub { display: none; }
+    .brand h1 { font-size: 16.5px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+    .head-actions { gap: 6px; }
+    .btn.icon { width: 36px; height: 36px; }
+    .btn .label { display: none; }
+    .mode-tabs { margin: 0 -14px; padding-left: 14px; padding-right: 14px; padding-top: 10px; }
+    .mode-tab { font-size: 12.5px; padding: 0 12px; }
+    .grid { grid-template-columns: 1fr; gap: 12px; }
+    main { padding-top: 16px; }
+    .panel { padding: 16px; }
+    .search input { height: 42px; padding-right: 44px; }
+    .search .hint { display: none; }
+    .card { padding: 14px; }
+    .book-tools { flex-wrap: wrap; gap: 8px; }
+    .tabs { order: 2; width: 100%; flex: 1 1 100%; }
+    .book-actions { order: 1; margin-left: auto; }
+    #toast { bottom: 16px; }
+    .rank-row .n { width: 116px; font-size: 13px; }
+    .blank-item { flex-direction: column; align-items: stretch; }
+    .blank-item label { width: auto; }
+    .winner .name { font-size: 21px; }
+    .actions .btn { flex: 1 1 45%; }
+  }
+  @media (max-height: 620px) {
+    .topbar .wrap { padding-top: 8px; }
+    .brand .sub { display: none; }
+    .brand-mark { width: 34px; height: 34px; }
+    .mode-tabs { padding: 8px 0 8px; }
+    main { padding-top: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <header>
-    <div>
-      <h1>🤖 ksbgpt 도우미</h1>
-      <p>할 일만 적으면 <b>가장 알맞은 모델</b>과 <b>프롬프트</b>를 만들어 드려요.</p>
-    </div>
-    <button class="btn btn-reset" onclick="resetAll()">🔄 초기화</button>
-  </header>
-
-  <!-- STEP 1 -->
-  <div class="card">
-    <div class="step"><span class="num">1</span>무엇을 하고 싶으세요?</div>
-    <textarea id="task" placeholder="예) 2025년 매출 엑셀 데이터를 분석해서 경영진 보고용 요약 보고서를 만들고 싶어요"></textarea>
-    <div class="examples" id="examples"><span>예시:</span></div>
-    <button class="btn btn-main" onclick="run()">✨ 모델 추천 + 프롬프트 만들기</button>
-    <div class="hint">Ctrl + Enter 로도 실행할 수 있어요</div>
-  </div>
-
-  <!-- STEP 2 -->
-  <div class="card hidden" id="step2">
-    <div class="step"><span class="num">2</span>이 모델을 추천해요</div>
-    <div class="tags" id="tags"></div>
-    <div class="winner" id="winner"></div>
-    <div class="small" style="margin:4px 0 6px">다른 모델을 누르면 그 모델에 맞춰 프롬프트를 다시 만들어요.</div>
-    <div id="ranks"></div>
-  </div>
-
-  <!-- STEP 3 -->
-  <div class="card hidden" id="step3">
-    <div class="step"><span class="num">3</span>빈칸을 채우고 복사하세요</div>
-
-    <div class="blanks" id="blankBox">
-      <h4>✏️ 아래 빈칸을 채우면 프롬프트에 바로 반영돼요 (비워 둬도 괜찮아요)</h4>
-      <div id="blankList"></div>
-    </div>
-
-    <details>
-      <summary>⚙️ 옵션 조정 (선택)</summary>
-      <div class="opts">
-        <div><label>대상 독자</label><select id="optAudience"><option value="">자동</option><option>경영진</option><option>팀장/관리자</option><option>실무 담당자</option><option>고객/외부</option><option>일반인(비전문가)</option></select></div>
-        <div><label>말투</label><select id="optTone"><option value="">자동</option><option>격식 있고 전문적인</option><option>친근하고 쉬운</option><option>간결하고 단호한</option><option>설득력 있는</option></select></div>
-        <div><label>분량</label><select id="optLength"><option value="">자동</option><option>짧게 (핵심만)</option><option>보통</option><option>자세하게</option></select></div>
-        <div><label>결과 형식</label><select id="optFormat"><option value="">자동</option><option>개조식(bullet)</option><option>표 중심</option><option>줄글(문단)</option><option>단계별 목록</option></select></div>
-        <div><label>응답 언어</label><select id="optLang"><option value="한국어">한국어</option><option value="영어">영어</option><option value="한국어와 영어 병기">한국어+영어</option></select></div>
-        <div><label>프롬프트 형식</label><select id="optStyle"><option value="auto">자동 (모델에 맞춤)</option><option value="md">Markdown</option><option value="xml">XML 태그</option></select></div>
+<header class="topbar">
+  <div class="wrap">
+    <div class="head-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </div>
+        <div>
+          <h1>ksbgpt 도우미</h1>
+          <p class="sub">모델 추천 · 프롬프트 생성 · 나만의 프롬프트 북</p>
+        </div>
       </div>
-      <div class="checks">
-        <label><input type="checkbox" id="chkStep" checked> 단계적으로 생각하기</label>
-        <label><input type="checkbox" id="chkAsk" checked> 정보 부족 시 먼저 질문</label>
-        <label><input type="checkbox" id="chkVerify" checked> 스스로 검토하기</label>
-        <label><input type="checkbox" id="chkNoGuess" checked> 추측 금지</label>
+      <div class="head-actions">
+        <button class="btn icon" id="themeBtn" type="button" aria-label="테마 전환" title="다크/라이트 모드">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <button class="btn" id="syncBtn" type="button" title="GitHub 동기화">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .4-8.98A6.5 6.5 0 0 0 5.4 11.2 4 4 0 0 0 6.5 19z"/><path d="M12 12v5"/><path d="m9.8 14.2 2.2-2.2 2.2 2.2"/></svg>
+          <span class="label" id="syncLabel">동기화</span>
+        </button>
       </div>
-    </details>
+    </div>
 
-    <textarea id="prompt" spellcheck="false"></textarea>
-    <div class="small">프롬프트를 직접 고쳐도 돼요. 직접 고치면 그때까지 채운 빈칸 값이 프롬프트에 그대로 반영돼요.</div>
-
-    <div class="actions">
-      <button class="btn btn-main" style="flex:2" onclick="copyPrompt()">📋 복사하기</button>
-      <button class="btn btn-sub" onclick="savePrompt()">💾 txt 저장</button>
-      <button class="btn btn-reset" onclick="resetAll()">🔄 초기화</button>
+    <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="화면 전환">
+      <button class="mode-tab" type="button" role="tab" data-mode="nav" aria-selected="true">🤖 모델 추천 &amp; 생성</button>
+      <button class="mode-tab" type="button" role="tab" data-mode="book" aria-selected="false">📚 나만의 프롬프트 북 <span class="badge" id="bookCount">0</span></button>
     </div>
   </div>
+</header>
 
-  <footer>
-    ※ 모델 순위는 실제 성능 측정값이 아닌 <b>추정치</b>입니다. 모델 등급·세대·제조사별 강점을 바탕으로 매긴 점수이니 참고용으로 활용하세요.<br>
-    입력한 내용은 브라우저 밖으로 전송되지 않습니다.
-  </footer>
-</div>
-<div class="toast" id="toast"></div>
+<main>
+  <!-- ============ 탭 1 · 모델 추천 & 생성 ============ -->
+  <section class="view" id="view-nav" role="tabpanel" aria-label="모델 추천 & 생성">
+    <div class="wrap">
+
+      <div class="panel">
+        <div class="step"><span class="num">1</span>무엇을 하고 싶으세요?</div>
+        <textarea id="task" placeholder="예) 2025년 매출 엑셀 데이터를 분석해서 경영진 보고용 요약 보고서를 만들고 싶어요"></textarea>
+        <div class="examples" id="examples"><span>예시:</span></div>
+        <button class="btn primary block" type="button" onclick="run()">✨ 모델 추천 + 프롬프트 만들기</button>
+        <div class="hint">Ctrl + Enter 로도 실행할 수 있어요</div>
+      </div>
+
+      <div class="panel hidden" id="step2">
+        <div class="step"><span class="num">2</span>이 모델을 추천해요</div>
+        <div class="cat-tags" id="tags"></div>
+        <div class="winner" id="winner"></div>
+        <div class="small" style="margin:4px 0 6px">다른 모델을 누르면 그 모델에 맞춰 프롬프트를 다시 만들어요.</div>
+        <div id="ranks"></div>
+      </div>
+
+      <div class="panel hidden" id="step3">
+        <div class="step"><span class="num">3</span>빈칸을 채우고 복사하세요</div>
+
+        <div class="blanks" id="blankBox">
+          <h4>✏️ 아래 빈칸을 채우면 프롬프트에 바로 반영돼요 (비워 둬도 괜찮아요)</h4>
+          <div id="blankList"></div>
+        </div>
+
+        <details class="opts-box">
+          <summary>⚙️ 옵션 조정 (선택)</summary>
+          <div class="opts">
+            <div><label>대상 독자</label><select id="optAudience"><option value="">자동</option><option>경영진</option><option>팀장/관리자</option><option>실무 담당자</option><option>고객/외부</option><option>일반인(비전문가)</option></select></div>
+            <div><label>말투</label><select id="optTone"><option value="">자동</option><option>격식 있고 전문적인</option><option>친근하고 쉬운</option><option>간결하고 단호한</option><option>설득력 있는</option></select></div>
+            <div><label>분량</label><select id="optLength"><option value="">자동</option><option>짧게 (핵심만)</option><option>보통</option><option>자세하게</option></select></div>
+            <div><label>결과 형식</label><select id="optFormat"><option value="">자동</option><option>개조식(bullet)</option><option>표 중심</option><option>줄글(문단)</option><option>단계별 목록</option></select></div>
+            <div><label>응답 언어</label><select id="optLang"><option value="한국어">한국어</option><option value="영어">영어</option><option value="한국어와 영어 병기">한국어+영어</option></select></div>
+            <div><label>프롬프트 형식</label><select id="optStyle"><option value="auto">자동 (모델에 맞춤)</option><option value="md">Markdown</option><option value="xml">XML 태그</option></select></div>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" id="chkStep" checked> 단계적으로 생각하기</label>
+            <label><input type="checkbox" id="chkAsk" checked> 정보 부족 시 먼저 질문</label>
+            <label><input type="checkbox" id="chkVerify" checked> 스스로 검토하기</label>
+            <label><input type="checkbox" id="chkNoGuess" checked> 추측 금지</label>
+          </div>
+        </details>
+
+        <textarea id="prompt" spellcheck="false"></textarea>
+        <div class="small">프롬프트를 직접 고쳐도 돼요. 직접 고치면 그때까지 채운 빈칸 값이 프롬프트에 그대로 반영돼요.</div>
+
+        <div class="actions">
+          <button class="btn primary" type="button" onclick="copyPrompt()">📋 복사하기</button>
+          <button class="btn" type="button" onclick="saveToBook()" title="지금 프롬프트를 프롬프트 북에 저장">📚 프롬프트 북에 저장</button>
+          <button class="btn" type="button" onclick="savePrompt()">💾 txt 저장</button>
+          <button class="btn danger" type="button" onclick="resetAll()">🔄 초기화</button>
+        </div>
+      </div>
+
+      <p class="page-note">
+        ※ 모델 순위는 실제 성능 측정값이 아닌 <b>추정치</b>입니다. 모델 등급·세대·제조사별 강점을 바탕으로 매긴 점수이니 참고용으로 활용하세요.<br>
+        입력한 내용은 브라우저 밖으로 전송되지 않습니다. (프롬프트 북 동기화를 켠 경우에만 내가 저장한 프롬프트가 GitHub 비공개 저장소로 전송됩니다.)
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 탭 2 · 나만의 프롬프트 북 ============ -->
+  <section class="view" id="view-book" role="tabpanel" aria-label="나만의 프롬프트 북" hidden>
+    <div class="wrap">
+      <div class="search-row">
+        <div class="search" id="searchWrap">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="search" placeholder="제목·내용·태그로 검색" autocomplete="off" spellcheck="false" aria-label="프롬프트 검색">
+          <div class="hint"><kbd>/</kbd> 검색</div>
+          <button class="clear" id="clearSearch" type="button" aria-label="검색어 지우기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="count" id="count"></div>
+      </div>
+
+      <div class="book-tools">
+        <nav class="tabs" id="tabs" role="tablist" aria-label="카테고리"></nav>
+        <div class="book-actions">
+          <button class="btn" id="dataBtn" type="button" title="데이터 관리 (내보내기·가져오기)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+            <span class="label">데이터</span>
+          </button>
+          <button class="btn primary" id="addBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="label">새 프롬프트</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid" id="grid" aria-live="polite"></div>
+
+      <footer class="foot">
+        <span>[대괄호] 또는 【괄호】 부분은 상황에 맞게 채워 넣으세요.</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>수정·추가한 프롬프트는 이 브라우저에 저장되고, 동기화를 켜면 GitHub 비공개 저장소에 함께 보관됩니다.</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span id="stamp">불러오는 중…</span>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 편집 / 추가 -->
+<dialog class="sheet" id="editor">
+  <form method="dialog" id="editorForm">
+    <div class="sheet-head">
+      <h2 id="editorTitle">새 프롬프트</h2>
+      <button class="btn icon ghost" type="button" id="editorClose" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label for="fTitle">제목 *</label>
+        <input id="fTitle" required maxlength="80" placeholder="예: 영문 비즈니스 메일 작성">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="fCat">카테고리</label>
+          <select id="fCat"></select>
+        </div>
+        <div class="field" id="newCatField" hidden>
+          <label for="fNewCat">새 카테고리 이름</label>
+          <input id="fNewCat" maxlength="20" placeholder="예: 협상·회의">
+        </div>
+      </div>
+      <div class="field">
+        <label for="fTags">태그 (쉼표로 구분)</label>
+        <input id="fTags" placeholder="영문, 이메일, 발주">
+      </div>
+      <div class="field">
+        <label for="fDesc">한 줄 설명</label>
+        <input id="fDesc" maxlength="120" placeholder="어떤 상황에서 쓰는 프롬프트인지">
+      </div>
+      <div class="field">
+        <label for="fContent">프롬프트 내용 *</label>
+        <textarea id="fContent" rows="10" required placeholder="프롬프트 본문을 붙여 넣으세요. 채워 넣을 곳은 [항목] 처럼 대괄호로 표시하면 자동으로 변수로 인식됩니다."></textarea>
+        <p class="hint-text" id="varHint">감지된 변수: 없음</p>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <span class="hint-text" style="margin:0">* 표시는 필수</span>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="editorCancel">취소</button>
+      <button class="btn primary" type="submit" id="editorSave">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 데이터 관리 -->
+<dialog class="sheet" id="dataSheet">
+  <div class="sheet-head">
+    <h2>데이터 관리</h2>
+    <button class="btn icon ghost" type="button" id="dataClose" aria-label="닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <div class="stat-row" id="stats"></div>
+    <p class="hint-text">기본 프롬프트는 <code>prompts.json</code>에서 불러오고, 내가 추가·수정·숨긴 내용은 이 브라우저(localStorage)에만 저장됩니다.</p>
+
+    <div class="divider"></div>
+
+    <div class="sec-title">내보내기</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" type="button" id="exportFile">JSON 파일로 저장</button>
+      <button class="btn sm" type="button" id="exportClip">JSON 복사 (채팅에 붙여넣기)</button>
+    </div>
+    <p class="hint-text">복사한 JSON을 채팅으로 보내면 <code>prompts.json</code>에 반영되어 PC·폰 어디서나 같은 목록으로 쓸 수 있습니다.</p>
+
+    <div class="divider"></div>
+
+    <div class="sec-title">가져오기 (JSON)</div>
+    <div class="field">
+      <input type="file" id="importFile" accept="application/json,.json" style="padding:7px 10px">
+    </div>
+    <div class="field">
+      <label for="importText">또는 JSON 붙여넣기</label>
+      <textarea id="importText" placeholder='{"prompts":[{"title":"...","category":"...","content":"..."}]}  또는  [ ... ]'></textarea>
+    </div>
+    <div class="radio-row" style="margin:2px 0 12px">
+      <label><input type="radio" name="importMode" value="merge" checked> 병합 (권장)</label>
+      <label><input type="radio" name="importMode" value="replace"> 전체 교체</label>
+    </div>
+    <button class="btn sm primary" type="button" id="importApply">가져오기 적용</button>
+
+    <div class="divider"></div>
+
+    <div class="sec-title">초기화</div>
+    <div class="warn-box">내가 추가·수정·숨긴 내용을 모두 지우고 기본 목록으로 되돌립니다. 되돌릴 수 없으니 먼저 내보내기로 백업하세요.</div>
+    <div style="margin-top:10px"><button class="btn sm danger" type="button" id="resetBtn">기본값으로 되돌리기</button></div>
+  </div>
+</dialog>
+
+<!-- GitHub 동기화 설정 -->
+<dialog class="sheet" id="syncModal">
+  <form id="syncForm">
+    <div class="sheet-head">
+      <h2>GitHub 동기화</h2>
+      <button class="btn icon ghost" type="button" id="syncClose" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="sync-info" id="syncInfo">설정 필요</p>
+
+      <div class="field">
+        <label for="syncToken">GitHub 토큰 (Fine-grained)</label>
+        <div class="tok-row">
+          <input id="syncToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+          <button class="btn sm" type="button" id="syncShow">보기</button>
+        </div>
+      </div>
+      <p class="hint-text">저장소 <b id="syncRepoName">apthink-cyber/my-sync-data</b> (비공개) · 토큰은 이 브라우저에만 저장되고 api.github.com 외에는 전송되지 않아요.<br>프롬프트 북·빠른 메모 앱과 같은 설정을 쓰기 때문에, 둘 중 한 곳에서만 넣으면 둘 다 연결됩니다.</p>
+
+      <div class="sync-msg" id="syncMsg" hidden></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn sm primary" type="submit" id="syncSaveBtn">연결 저장</button>
+        <button class="btn sm" type="button" id="syncTestBtn">연결 테스트</button>
+        <button class="btn sm" type="button" id="syncNowBtn">지금 동기화</button>
+        <button class="btn sm danger" type="button" id="syncOffBtn">연결 해제</button>
+      </div>
+
+      <details class="guide">
+        <summary>토큰 발급 3단계 (약 1분)</summary>
+        <ol>
+          <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">새 Fine-grained 토큰 만들기</a>를 엽니다.</li>
+          <li><b>Repository access</b> → <code>Only select repositories</code> → <code>apthink-cyber/my-sync-data</code> 하나만 선택.</li>
+          <li><b>Permissions</b> → <b>Repository permissions</b> → <code>Contents: Read and write</code> 로 바꾸고 <b>Generate token</b> → 나온 <code>github_pat_…</code> 값을 위 칸에 붙여넣기.</li>
+        </ol>
+        <p class="hint-text">토큰은 이 저장소 하나에만 쓸 수 있게 만들면 안전해요. 만료일은 원하는 대로(예: 90일) 두면 됩니다.</p>
+      </details>
+    </div>
+    <div class="sheet-foot">
+      <span class="hint-text" style="margin:0">PC·폰에서 각각 한 번씩 넣으면 됩니다.</span>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="syncFootClose">닫기</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
-/* ===================== 1. 모델 데이터 (점수는 추정치 · 여기서 수정 가능) ===================== */
-const MODELS = [
-  {name:"GPT-5",                 vendor:"gpt",    base:78, top:false},
-  {name:"GPT-5.1",               vendor:"gpt",    base:81, top:false},
-  {name:"GPT-5.2",               vendor:"gpt",    base:84, top:false},
-  {name:"GPT-5.4",               vendor:"gpt",    base:87, top:false},
-  {name:"GPT-5.4 nano",          vendor:"gpt",    base:68, top:false},
-  {name:"GPT-5.6 Luna",          vendor:"gpt",    base:84, top:false},
-  {name:"GPT-5.6 Sol",           vendor:"gpt",    base:90, top:true},
-  {name:"GPT-6 Luna",            vendor:"gpt",    base:87, top:false},
-  {name:"GPT-6 Sol",             vendor:"gpt",    base:94, top:true},
-  {name:"GPT-6.1 Sol",           vendor:"gpt",    base:96, top:true},
-  {name:"Claude Opus 4.5",       vendor:"claude", base:88, top:true},
-  {name:"Claude Opus 5.5",       vendor:"claude", base:96, top:true},
-  {name:"Claude Sonnet 5.5",     vendor:"claude", base:92, top:false},
-  {name:"Gemini 3 Flash",        vendor:"gemini", base:80, top:false},
-  {name:"Gemini 3.1 Flash lite", vendor:"gemini", base:70, top:false},
-  {name:"Gemini 3.6 Flash",      vendor:"gemini", base:86, top:false},
-  {name:"Gemini 3.1 Pro",        vendor:"gemini", base:90, top:true}
-];
+/* 화면(탭) 전환 — 두 기능이 한 페이지에 같이 살아 있게 하는 얇은 층 */
+window.AppTabs = (function () {
+  'use strict';
+  var KEY = 'ksbgpt.tab';
+  var current = 'nav';
 
-/* 제조사별 작업 강점 가산점 */
-const VENDOR_BONUS = {
-  gpt:    {math:3, data:2, strategy:2, research:1, coding:1, edu:1},
-  claude: {coding:3, report:3, legal:2, creative:3, copy:2, email:2, summary:2},
-  gemini: {multimodal:4, translation:2, research:2, summary:2, data:1}
-};
-/* 고성능(추론형) 모델에 추가 가산점을 주는 작업 */
-const REASONING = ["coding","math","strategy","legal","research","data"];
-
-/* ===================== 2. 작업 유형 ===================== */
-const CATS = {
-  coding:     {label:"코딩/개발", kw:["코드","코딩","개발","프로그램","파이썬","python","자바","java","sql","쿼리","함수","버그","디버그","에러","오류","api","스크립트","html","css","javascript","js","앱","자동화","vba","매크로"],
-               role:"15년 경력의 시니어 소프트웨어 엔지니어",
-               req:["실행 가능한 완전한 코드를 제공하고 주요 부분에 주석을 달 것","사용 언어/라이브러리 버전과 실행 방법을 명시할 것","예외 상황과 오류 처리를 포함할 것","코드 설명은 핵심 로직 위주로 간결하게 할 것"]},
-  data:       {label:"데이터 분석", kw:["데이터","분석","엑셀","excel","csv","통계","매출","지표","kpi","차트","그래프","추세","대시보드","수치","실적"],
-               role:"데이터 분석 전문가이자 비즈니스 애널리스트",
-               req:["데이터의 핵심 인사이트 3~5개를 수치 근거와 함께 제시할 것","추세·이상치·비교 분석을 포함할 것","계산 과정과 사용한 기준을 명확히 밝힐 것","분석 결과에 따른 실행 가능한 제안을 덧붙일 것"]},
-  report:     {label:"보고서/문서", kw:["보고서","보고","문서","기획서","품의","제안서","백서","리포트","작성","정리","회의록","공문"],
-               role:"대기업 경영기획실 출신의 문서 작성 전문가",
-               req:["결론(핵심 메시지)을 맨 앞에 배치할 것","배경 → 현황 → 문제점 → 해결안 → 기대효과 구조를 따를 것","주장마다 근거나 수치를 제시할 것","제목과 소제목으로 읽기 쉽게 구성할 것"]},
-  copy:       {label:"마케팅/카피", kw:["마케팅","카피","광고","홍보","슬로건","sns","인스타","블로그","상세페이지","캠페인","브랜딩","보도자료"],
-               role:"수상 경력이 있는 마케팅 카피라이터",
-               req:["타깃 고객의 고민과 욕구를 반영할 것","서로 다른 콘셉트의 시안을 3개 이상 제시할 것","시안마다 의도와 강점을 한 줄로 설명할 것","행동을 유도하는 문구(CTA)를 포함할 것"]},
-  translation:{label:"번역", kw:["번역","영어로","한국어로","일본어","중국어","translate","영문","국문","현지화"],
-               role:"전문 번역가이자 현지화 전문가",
-               req:["원문의 의미와 뉘앙스를 정확히 살릴 것","직역보다 자연스러운 표현을 우선할 것","전문 용어는 업계 표준 용어를 사용할 것","의미가 모호한 부분은 따로 표시할 것"]},
-  summary:    {label:"요약/긴 문서", kw:["요약","정리해","핵심","논문","pdf","긴 문서","페이지","대용량","전체 내용","읽고"],
-               role:"핵심을 정확히 짚어내는 요약 전문가",
-               req:["한 줄 요약 → 핵심 포인트 → 세부 내용 순서로 정리할 것","원문에 없는 내용은 추가하지 않을 것","중요한 수치·날짜·고유명사는 빠짐없이 포함할 것","원문의 어느 부분에 근거했는지 표시할 것"]},
-  legal:      {label:"계약/법률 검토", kw:["계약","계약서","법률","법적","규정","약관","조항","컴플라이언스","리스크","소송","준법","nda"],
-               role:"기업 법무 경력 15년의 계약 검토 전문가",
-               req:["불리하거나 위험한 조항을 찾아 위험도(상/중/하)를 표시할 것","조항마다 문제점과 수정 문구 제안을 제시할 것","누락된 필수 조항이 있으면 알려 줄 것","최종 판단은 법률 전문가 확인이 필요하다는 점을 명시할 것"]},
-  research:   {label:"조사/리서치", kw:["조사","리서치","시장","경쟁사","동향","트렌드","벤치마킹","사례","비교","현황"],
-               role:"산업 리서치 전문 컨설턴트",
-               req:["조사 범위와 기준을 먼저 정의할 것","비교 내용은 표로 정리할 것","출처가 필요한 정보는 출처를 함께 표시할 것","확인되지 않은 정보는 '추정'이라고 표시할 것"]},
-  strategy:   {label:"전략/기획", kw:["전략","기획","계획","로드맵","사업","아이디어","방안","개선","swot","목표","신사업","혁신"],
-               role:"글로벌 전략 컨설팅사 출신의 경영 전략가",
-               req:["현황 진단 → 핵심 이슈 → 전략 대안 → 실행 계획 순서로 정리할 것","대안마다 장단점과 예상 효과를 비교할 것","단기/중기/장기 실행 로드맵을 제시할 것","성과를 측정할 KPI를 제안할 것"]},
-  math:       {label:"계산/논리", kw:["계산","수학","공식","수식","확률","논리","증명","추론","최적화","시뮬레이션","재무","손익"],
-               role:"수리·논리 분석 전문가",
-               req:["풀이 과정을 단계별로 보여 줄 것","사용한 가정과 공식을 명시할 것","최종 답을 따로 분명하게 표시할 것","결과가 맞는지 다른 방법으로 검산할 것"]},
-  multimodal: {label:"이미지/도표 이해", kw:["이미지","사진","그림","스크린샷","캡처","도면","영상","동영상","ocr","스캔","인식"],
-               role:"이미지·도표 분석 전문가",
-               req:["이미지에서 보이는 사실과 해석을 구분할 것","글자·수치는 정확히 읽어 옮길 것","판독이 불확실한 부분은 따로 표시할 것","요청한 형식(표, 목록 등)으로 정리할 것"]},
-  email:      {label:"이메일/커뮤니케이션", kw:["이메일","메일","답장","회신","안내문","공지","인사말","사과문","요청 메일","메시지","문자"],
-               role:"비즈니스 커뮤니케이션 전문가",
-               req:["제목 줄을 함께 작성할 것","첫 문단에서 목적을 분명히 밝힐 것","상대방이 해야 할 일과 기한을 명확히 쓸 것","예의를 갖추되 간결하게 쓸 것"]},
-  edu:        {label:"교육/설명", kw:["설명","교육","강의","교안","가르","이해","쉽게","초보","퀴즈","학습","교재","온보딩"],
-               role:"어려운 내용을 쉽게 풀어내는 교육 전문가",
-               req:["비전문가도 이해할 수 있는 쉬운 말로 설명할 것","비유와 구체적인 예시를 활용할 것","핵심 개념 → 예시 → 정리 순서로 구성할 것","마지막에 이해도 확인 질문을 넣을 것"]},
-  creative:   {label:"창작/아이디어", kw:["소설","스토리","시나리오","창작","시","가사","이야기","캐릭터","네이밍","이름 짓","브레인스토밍"],
-               role:"창의적인 작가이자 아이디어 기획자",
-               req:["독창적이고 뻔하지 않은 아이디어를 제시할 것","서로 다른 방향의 안을 여러 개 제시할 것","분위기와 문체를 일관되게 유지할 것","안마다 콘셉트를 한 줄로 설명할 것"]}
-};
-const DEFAULT_CAT = "report";
-const LONG_KW = ["200페이지","100페이지","페이지","대용량","긴 문서","전체 문서","여러 파일","수백","방대한","책 한 권"];
-
-const EXAMPLES = [
-  "2025년 매출 엑셀 데이터를 분석해서 경영진 보고용 요약 보고서 작성",
-  "파이썬으로 엑셀 파일 여러 개를 하나로 합치는 자동화 코드",
-  "협력사와 맺을 공급 계약서의 불리한 조항 검토",
-  "신제품 출시 SNS 홍보 카피 작성",
-  "고객에게 납기 지연을 알리는 사과 이메일",
-  "경쟁사 3곳의 AI 도입 현황 비교 조사"
-];
-
-const TIPS = {
-  claude:"💡 Claude는 XML 태그로 구분된 프롬프트와 긴 문서 작업에 강해요. 문서를 함께 첨부하면 더 정확해요.",
-  gpt:"💡 GPT는 단계별 추론과 계산에 강해요. 원하는 결과 형식을 구체적으로 적을수록 좋아요.",
-  gemini:"💡 Gemini는 이미지·도표·긴 자료를 함께 넣는 작업에 강해요. 관련 자료를 첨부해 보세요."
-};
-
-/* ===================== 3. 상태 ===================== */
-let state = {cats:[], ranking:[], selected:null, tpl:"", blanks:{}};
-
-/* ===================== 4. 분석 ===================== */
-function detectCats(text){
-  const t = text.toLowerCase();
-  const found = [];
-  for(const [key,c] of Object.entries(CATS)){
-    let hit = 0;
-    c.kw.forEach(k=>{ if(t.includes(k.toLowerCase())) hit++; });
-    if(hit>0) found.push({key, w:hit});
-  }
-  found.sort((a,b)=>b.w-a.w);
-  if(!found.length) found.push({key:DEFAULT_CAT, w:1});
-  return found.slice(0,3);
-}
-
-function scoreModels(cats, text){
-  const isLong = LONG_KW.some(k=>text.includes(k));
-  const totalW = cats.reduce((s,c)=>s+c.w,0);
-  return MODELS.map(m=>{
-    let s = 0;
-    cats.forEach(c=>{
-      let v = m.base + ((VENDOR_BONUS[m.vendor]||{})[c.key]||0);
-      if(m.top && REASONING.includes(c.key)) v += 2;
-      s += v * c.w;
-    });
-    s = s/totalW;
-    if(isLong){
-      if(m.vendor==="gemini" && m.top) s += 3;
-      if(m.vendor==="claude" && m.top) s += 2;
+  function paint(mode) {
+    current = mode;
+    var btns = document.querySelectorAll('.mode-tab');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-mode') === mode;
+      btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
     }
-    return {...m, score:Math.min(99, Math.round(s*10)/10), isLong};
-  }).sort((a,b)=>b.score-a.score);
-}
-
-function reasonFor(m, cats){
-  const labels = cats.map(c=>CATS[c.key].label).join(", ");
-  const strong = cats.filter(c=>((VENDOR_BONUS[m.vendor]||{})[c.key]||0)>0).map(c=>CATS[c.key].label);
-  let r = `'${labels}' 작업에서 가장 높은 품질이 기대되는 모델이에요.`;
-  if(strong.length) r += ` 특히 ${strong.join(", ")} 분야에 강점이 있어요.`;
-  if(m.top) r += " 깊이 있는 추론이 가능한 상위 등급 모델이에요.";
-  if(m.isLong && m.top && m.vendor!=="gpt") r += " 긴 문서 처리에도 유리해요.";
-  return r;
-}
-
-/* ===================== 5. 실행 ===================== */
-function run(){
-  const text = document.getElementById("task").value.trim();
-  if(!text){ toast("먼저 하고 싶은 일을 적어 주세요 🙂"); document.getElementById("task").focus(); return; }
-  state.cats = detectCats(text);
-  state.ranking = scoreModels(state.cats, text);
-  state.selected = state.ranking[0];
-  renderRanking();
-  buildPrompt();
-  document.getElementById("step2").classList.remove("hidden");
-  document.getElementById("step3").classList.remove("hidden");
-  document.getElementById("step2").scrollIntoView({behavior:"smooth"});
-}
-
-function renderRanking(){
-  document.getElementById("tags").innerHTML = "감지된 작업: " +
-    state.cats.map(c=>`<span class="tag">${CATS[c.key].label}</span>`).join("");
-  const w = state.selected, idx = state.ranking.indexOf(w);
-  const medals = ["🥇 1위 추천","🥈 2위","🥉 3위","4위","5위"];
-  document.getElementById("winner").innerHTML =
-    `<div class="medal">${medals[idx]||""} · 점수 ${w.score}</div>
-     <div class="name">${w.name}</div>
-     <div class="why">${reasonFor(w, state.cats)}</div>
-     <div class="tip">${TIPS[w.vendor]}</div>`;
-  const max = state.ranking[0].score;
-  document.getElementById("ranks").innerHTML = state.ranking.slice(0,5).map((m,i)=>
-    `<div class="rank-row ${m===w?'sel':''}" onclick="selectModel(${i})">
-       <span class="r">${i+1}위</span><span class="n">${m.name}</span>
-       <span class="bar"><i style="width:${Math.max(10,(m.score-60)/(max-60)*100)}%"></i></span>
-       <span class="s">${m.score}</span></div>`).join("");
-}
-
-function selectModel(i){
-  state.selected = state.ranking[i];
-  renderRanking();
-  buildPrompt();
-}
-
-/* ===================== 6. 프롬프트 생성 ===================== */
-function v(id){ return document.getElementById(id).value; }
-function c(id){ return document.getElementById(id).checked; }
-
-function buildPrompt(){
-  const text = v("task").trim();
-  const main = CATS[state.cats[0].key];
-  const subs = state.cats.slice(1).map(x=>CATS[x.key]);
-  const styleOpt = v("optStyle");
-  const xml = styleOpt==="xml" || (styleOpt==="auto" && state.selected.vendor==="claude");
-
-  let reqs = [...main.req];
-  subs.forEach(s=>reqs.push(...s.req.slice(0,2)));
-  reqs = [...new Set(reqs)];
-
-  const role = `당신은 ${main.role}입니다.` + (subs.length ? ` ${subs.map(s=>s.label).join(", ")} 분야에도 능숙합니다.` : "");
-  const context = [
-    `- 작업 목적: 【작업 목적/배경】`,
-    `- 대상 독자: ${v("optAudience") || "【결과물을 볼 사람】"}`,
-    `- 참고 자료: 【첨부 파일 또는 참고할 내용】`
-  ];
-  const constraints = [
-    `- 말투: ${v("optTone") || "【원하는 말투 (예: 격식 있고 전문적인)】"}`,
-    `- 분량: ${v("optLength") || "【원하는 분량 (예: A4 1~2장)】"}`,
-    `- 응답 언어: ${v("optLang")}`
-  ];
-  if(c("chkNoGuess")) constraints.push("- 확실하지 않은 내용은 추측하지 말고 '확인 필요'라고 표시할 것");
-  const output = [`- 형식: ${v("optFormat") || "제목과 소제목이 있는 구조화된 형식 (필요하면 표 활용)"}`, "- 맨 앞에 핵심 결론을 3줄 이내로 요약"];
-  const process = [];
-  if(c("chkAsk")) process.push("작업 전에 꼭 필요한 정보가 부족하면, 먼저 질문해 주세요.");
-  if(c("chkStep")) process.push("요구사항을 하나씩 분석하며 단계적으로 생각한 뒤 결과를 작성해 주세요.");
-  if(c("chkVerify")) process.push("답변을 마치기 전에 요구사항을 모두 충족했는지 스스로 검토하고, 부족한 부분은 보완해 주세요.");
-
-  let p = "";
-  if(xml){
-    p += `<role>\n${role}\n</role>\n\n<task>\n${text}\n</task>\n\n<context>\n${context.join("\n")}\n</context>\n\n`;
-    p += `<requirements>\n${reqs.map((r,i)=>`${i+1}. ${r}`).join("\n")}\n</requirements>\n\n`;
-    p += `<constraints>\n${constraints.join("\n")}\n</constraints>\n\n<output_format>\n${output.join("\n")}\n</output_format>`;
-    if(process.length) p += `\n\n<instructions>\n${process.map((r,i)=>`${i+1}. ${r}`).join("\n")}\n</instructions>`;
-  }else{
-    p += `# 역할\n${role}\n\n# 작업\n${text}\n\n# 배경 정보\n${context.join("\n")}\n\n`;
-    p += `# 요구사항\n${reqs.map((r,i)=>`${i+1}. ${r}`).join("\n")}\n\n`;
-    p += `# 제약 조건\n${constraints.join("\n")}\n\n# 출력 형식\n${output.join("\n")}`;
-    if(process.length) p += `\n\n# 진행 방식\n${process.map((r,i)=>`${i+1}. ${r}`).join("\n")}`;
+    var nav = document.getElementById('view-nav');
+    var book = document.getElementById('view-book');
+    if (nav) nav.hidden = (mode !== 'nav');
+    if (book) book.hidden = (mode !== 'book');
   }
-  state.tpl = p;
-  state.blanks = {};
-  renderBlanks();
-  renderPrompt();
-}
 
-/* ===================== 7. 빈칸 처리 ===================== */
-function findBlanks(t){ return [...new Set((t.match(/【[^】]+】/g)||[]))]; }
-
-function renderBlanks(){
-  const list = findBlanks(state.tpl);
-  const box = document.getElementById("blankBox");
-  if(!list.length){ box.classList.add("hidden"); return; }
-  box.classList.remove("hidden");
-  document.getElementById("blankList").innerHTML = list.map((b,i)=>{
-    const label = b.slice(1,-1).split(" (")[0];
-    const ph = (b.match(/\(([^)]+)\)/)||[])[1] || "";
-    return `<div class="blank-item"><label>${label}</label>
-      <input data-key="${encodeURIComponent(b)}" placeholder="${ph}" value="${(state.blanks[b]||"").replace(/"/g,"&quot;")}" oninput="onBlank(this)"></div>`;
-  }).join("");
-}
-
-function onBlank(el){
-  state.blanks[decodeURIComponent(el.dataset.key)] = el.value;
-  renderPrompt();
-}
-
-function renderPrompt(){
-  let t = state.tpl;
-  for(const [k,val] of Object.entries(state.blanks)){
-    if(val.trim()) t = t.split(k).join(val.trim());
+  function show(mode, opts) {
+    opts = opts || {};
+    var m = (mode === 'book') ? 'book' : 'nav';
+    paint(m);
+    try { localStorage.setItem(KEY, m); } catch (e) {}
+    if (!opts.keepScroll) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    }
+    if (m === 'book' && window.PB && typeof PB.refresh === 'function') PB.refresh();
+    document.dispatchEvent(new CustomEvent('viewchange', { detail: { mode: m } }));
+    return m;
   }
-  document.getElementById("prompt").value = t;
-}
 
-/* 프롬프트를 직접 고치면: 현재 내용을 새 기준으로 삼고, 남은 빈칸만 다시 표시 */
-document.getElementById("prompt").addEventListener("input", e=>{
-  state.tpl = e.target.value;
-  state.blanks = {};
-  renderBlanks();
-});
-
-/* 옵션을 바꾸면 프롬프트 다시 생성 (빈칸 값은 유지) */
-document.querySelectorAll("details select, details input").forEach(el=>{
-  el.addEventListener("change", ()=>{
-    if(!state.selected) return;
-    const keep = {...state.blanks};
-    buildPrompt();
-    const now = findBlanks(state.tpl);
-    for(const k in keep) if(now.includes(k)) state.blanks[k] = keep[k];
-    renderBlanks(); renderPrompt();
-  });
-});
-
-/* ===================== 8. 복사 · 저장 · 초기화 ===================== */
-function copyPrompt(){
-  const t = document.getElementById("prompt").value;
-  const done = ()=>toast("📋 복사했어요! ksbgpt에 붙여넣으세요");
-  if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(t).then(done).catch(fallback);
-  }else fallback();
-  function fallback(){
-    const ta = document.getElementById("prompt"); ta.select();
-    document.execCommand("copy"); window.getSelection().removeAllRanges(); done();
+  function bind() {
+    var bar = document.getElementById('modeTabs');
+    if (!bar) return;
+    bar.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-mode]');
+      if (!b) return;
+      show(b.getAttribute('data-mode'));
+    });
+    var saved = 'nav';
+    try { saved = localStorage.getItem(KEY) || 'nav'; } catch (e) {}
+    paint(saved === 'book' ? 'book' : 'nav');
   }
-}
 
-function savePrompt(){
-  const t = document.getElementById("prompt").value;
-  const head = state.selected ? `[추천 모델] ${state.selected.name}\n\n` : "";
-  const blob = new Blob([head + t], {type:"text/plain;charset=utf-8"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `ksbgpt_프롬프트_${new Date().toISOString().slice(0,10)}.txt`;
-  a.click(); URL.revokeObjectURL(a.href);
-  toast("💾 저장했어요");
-}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
 
-function resetAll(){
-  const hasWork = v("task").trim() || state.selected;
-  if(hasWork && !confirm("입력한 내용과 결과를 모두 지우고 처음부터 시작할까요?")) return;
-  document.getElementById("task").value = "";
-  document.getElementById("prompt").value = "";
-  document.querySelectorAll("details select").forEach(s=>s.selectedIndex = 0);
-  document.querySelectorAll("details input[type=checkbox]").forEach(cb=>cb.checked = true);
-  document.querySelector("details").open = false;
-  state = {cats:[], ranking:[], selected:null, tpl:"", blanks:{}};
-  document.getElementById("step2").classList.add("hidden");
-  document.getElementById("step3").classList.add("hidden");
-  window.scrollTo({top:0, behavior:"smooth"});
-  setTimeout(()=>document.getElementById("task").focus(), 300);
-  toast("🔄 초기화했어요");
-}
-
-function toast(msg){
-  const t = document.getElementById("toast");
-  t.textContent = msg; t.classList.add("show");
-  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 1800);
-}
-
-/* ===================== 9. 시작 ===================== */
-const exBox = document.getElementById("examples");
-EXAMPLES.forEach(e=>{
-  const b = document.createElement("button");
-  b.className = "chip"; b.textContent = e;
-  b.onclick = ()=>{ document.getElementById("task").value = e; run(); };
-  exBox.appendChild(b);
-});
-document.getElementById("task").addEventListener("keydown", e=>{
-  if(e.ctrlKey && e.key==="Enter") run();
-});
+  return { show: show, current: function () { return current; } };
+})();
 </script>
+<script src="sync.js?v=3"></script>
+<script src="book.js?v=7" defer></script>
+<script src="navigator.js?v=1" defer></script>
 </body>
 </html>

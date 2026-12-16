@@ -772,16 +772,19 @@
     /* 4) 산출물 구조 — 작업 유형별 템플릿 + 공통 꼬리 섹션 */
     const outFormat = v("optFormat") || "제목·소제목이 있는 구조화된 형식 (표·체크리스트 활용)";
     const sections = main.template.slice();
-    if(subs.length) sections.push(`※ ${subs.map(s=>s.label).join(", ")} 관점 요청이 있으면 그에 해당하는 표·점검 항목을 본문 안에 추가`);
+    if(subs.length) sections.push(`보조 관점 반영 — [${subs.map(s=>s.label).join(", ")}] 관점의 표·점검 항목이 요청 범위에 있으면 본문 안에 추가`);
     if(c("chkEdge")) sections.push("반론·예외·리스크 점검 — 반대 논거, 예외 상황, 실패 시나리오와 각각의 대응·완화책, '결론이 바뀔 조건' (최소 3개)");
     sections.push("한계·가정·추가 확인 필요 — 데이터 공백, 적용 범위, 불확실성, 확인 필요 항목");
     sections.push("다음 액션 — 담당·기한·우선순위가 붙은 실행 항목");
     const templateBlock = `전체 형식: ${outFormat}. 아래 섹션은 이 순서와 형식 그대로 작성하세요.\n` + numbered(sections);
 
-    /* 5) 요구사항 */
-    let reqs = [...main.req];
-    subs.forEach(s=>reqs.push(...s.req.slice(0,2)));
-    reqs = uniq(reqs);
+    /* 5) 요구사항 — 주 유형은 필수, 보조 관점은 '요청 범위에 포함될 때만' 적용 */
+    const reqs = uniq([...main.req]);
+    const subReqs = [];
+    subs.forEach(s=>s.req.slice(0,2).forEach(t=>subReqs.push(`[${s.label}] ${t}`)));
+    const reqBlock = numbered(reqs) + (subReqs.length
+      ? "\n\n보조 관점 요구사항 (요청 범위에 포함될 때만 적용)\n" + bullets(subReqs.map(x=>"- " + x))
+      : "");
 
     /* 6) 제약 조건 */
     const constraints = [
@@ -808,7 +811,7 @@
       "산출물 구조 준수: '산출물 구조/출력 규격'의 섹션·순서·표 형식을 그대로 따른다.",
       "실행 가능성: 결과물을 수정 없이 바로 복사·실행·검토·제출할 수 있는 수준으로 작성한다."
     ];
-    if(subs.length) success.push(`보조 관점: ${subs.map(s=>s.label).join(", ")} 관점의 요구사항도 함께 충족한다.`);
+    if(subs.length) success.push(`보조 관점: 요청에 포함된 ${subs.map(s=>s.label).join(", ")} 관점의 요구사항은 해당되는 부분에서 함께 충족한다.`);
 
     /* 8) 자가 점검 — 제출 전 체크리스트 */
     const selfCheck = uniq(main.verify.concat(COMMON_CHECK)).concat([
@@ -841,7 +844,7 @@
       p += `<input_information>\n${inputBlock}\n</input_information>\n\n`;
       p += `<workflow>\n다음 순서로 사고하고 실행하세요. 각 단계의 결과가 다음 단계의 입력이 되게 하세요.\n${wf(main.steps)}\n</workflow>\n\n`;
       p += `<output_template>\n${templateBlock}\n</output_template>\n\n`;
-      p += `<requirements>\n${numbered(reqs)}\n</requirements>\n\n`;
+      p += `<requirements>\n${reqBlock}\n</requirements>\n\n`;
       p += `<constraints>\n${bullets(constraints)}\n</constraints>\n\n`;
       p += `<success_criteria>\n${numbered(success)}\n</success_criteria>\n\n`;
       p += `<self_check>\n제출 전에 아래를 순서대로 점검하고, 미달 항목은 고친 뒤 최종본만 제시하세요.\n${numbered(selfCheck)}\n</self_check>\n\n`;
@@ -853,7 +856,7 @@
       p += `# 작업\n${text}\n\n`;
       p += `# 입력 정보\n${inputBlock}\n\n`;
       p += `# 작업 절차\n${wf(main.steps)}\n\n`;
-      p += `# 요구사항\n${numbered(reqs)}\n\n`;
+      p += `# 요구사항\n${reqBlock}\n\n`;
       p += `# 제약 조건\n${bullets(constraints)}\n\n`;
       p += `# 성공 기준\n${numbered(success)}\n\n`;
       p += `# 자가 점검 (제출 전)\n${numbered(selfCheck)}`;
@@ -866,7 +869,7 @@
       p += `# 입력 정보\n${inputBlock}\n\n`;
       p += `# 작업 절차\n${wf(main.steps)}\n\n`;
       p += `# 산출물 구조 (출력 템플릿)\n${templateBlock}\n\n`;
-      p += `# 요구사항\n${numbered(reqs)}\n\n`;
+      p += `# 요구사항\n${reqBlock}\n\n`;
       p += `# 제약 조건\n${bullets(constraints)}\n\n`;
       p += `# 성공 기준\n${numbered(success)}\n\n`;
       if(vendor==="gemini"){

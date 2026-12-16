@@ -182,6 +182,8 @@
 
   main { padding: 22px 0 44px; }
   .view[hidden] { display: none !important; }
+  /* 스크롤로 이동할 때 위에 붙은 헤더에 가리지 않게 */
+  .panel, .card, #view-book .grid { scroll-margin-top: 118px; }
 
   /* ================= TAB 1 · 모델 추천 & 생성 ================= */
   .panel {
@@ -632,6 +634,7 @@
   .guide a { color: var(--accent-text); }
 
   @media (max-width: 620px) {
+    .panel, .card, #view-book .grid { scroll-margin-top: 104px; }
     .wrap { padding: 0 14px; }
     .topbar .wrap { padding-top: 12px; }
     .brand .sub { display: none; }

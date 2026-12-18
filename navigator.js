@@ -1031,7 +1031,7 @@
   const AI_CFG_KEY = "ksbgpt:ai_config_v1";
   const AI_DEFAULT_MODELS = {
     openai: "gpt-4o-mini",
-    gemini: "gemini-2.5-flash",
+    gemini: "gemini-3.5-flash-lite",
     anthropic: "claude-sonnet-4-20250514"
   };
   const AI_PROVIDER_NAMES = {

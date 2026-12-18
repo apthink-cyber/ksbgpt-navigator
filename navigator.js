@@ -1027,6 +1027,319 @@
     clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), ms || 1800);
   }
 
+  /* ===================== 8-2. 개인 AI API 연동 ===================== */
+  const AI_CFG_KEY = "ksbgpt:ai_config_v1";
+  const AI_DEFAULT_MODELS = {
+    openai: "gpt-4o-mini",
+    gemini: "gemini-2.5-flash",
+    anthropic: "claude-sonnet-4-20250514"
+  };
+  const AI_PROVIDER_NAMES = {
+    openai: "OpenAI",
+    gemini: "Gemini",
+    anthropic: "Claude"
+  };
+
+  function loadAIConfig(){
+    try{
+      const raw = localStorage.getItem(AI_CFG_KEY);
+      if(!raw) return null;
+      const obj = JSON.parse(raw);
+      if(!obj || !obj.provider || !obj.apiKey) return null;
+      return {
+        provider: obj.provider,
+        model: (obj.model || AI_DEFAULT_MODELS[obj.provider] || "").trim(),
+        apiKey: obj.apiKey.trim()
+      };
+    }catch(e){ return null; }
+  }
+
+  function saveAIConfig(cfg){
+    try{
+      if(!cfg || !cfg.apiKey){
+        localStorage.removeItem(AI_CFG_KEY);
+      }else{
+        localStorage.setItem(AI_CFG_KEY, JSON.stringify({
+          provider: cfg.provider,
+          model: (cfg.model || AI_DEFAULT_MODELS[cfg.provider] || "").trim(),
+          apiKey: cfg.apiKey.trim()
+        }));
+      }
+    }catch(e){}
+    refreshAIKeyBadge();
+  }
+
+  function refreshAIKeyBadge(){
+    const cfg = loadAIConfig();
+    const btn = document.getElementById("aiKeyBtn");
+    const lbl = document.getElementById("aiKeyLabel");
+    const runBtn = document.getElementById("aiRunBtn");
+    const hint = document.getElementById("aiModeHint");
+    if(cfg){
+      const pname = AI_PROVIDER_NAMES[cfg.provider] || cfg.provider;
+      if(btn) btn.classList.add("sync-on");
+      if(lbl) lbl.textContent = pname + " 연결됨";
+      if(runBtn) runBtn.textContent = "🤖 " + pname + "로 맞춤 프롬프트 생성";
+      if(hint) hint.textContent = "Ctrl + Enter 로 실행 · " + pname + " (" + cfg.model + ") 연결됨";
+    }else{
+      if(btn) btn.classList.remove("sync-on");
+      if(lbl) lbl.textContent = "AI 키";
+      if(runBtn) runBtn.textContent = "🤖 AI로 맞춤 프롬프트 생성";
+      if(hint) hint.textContent = "Ctrl + Enter 로 실행 · 개인 API 키를 넣으면 AI가 문맥을 읽어 직접 프롬프트를 작성해요";
+    }
+  }
+
+  async function callAIProvider(cfg, systemPrompt, userPrompt){
+    if(cfg.provider === "openai"){
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + cfg.apiKey
+        },
+        body: JSON.stringify({
+          model: cfg.model || AI_DEFAULT_MODELS.openai,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ],
+          temperature: 0.4
+        })
+      });
+      const data = await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error((data.error && data.error.message) || ("OpenAI HTTP " + res.status));
+      const out = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if(!out) throw new Error("OpenAI 응답이 비어 있습니다.");
+      return out.trim();
+    }
+    if(cfg.provider === "gemini"){
+      const model = cfg.model || AI_DEFAULT_MODELS.gemini;
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(cfg.apiKey);
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.4 }
+        })
+      });
+      const data = await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error((data.error && data.error.message) || ("Gemini HTTP " + res.status));
+      const parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+      const out = Array.isArray(parts) ? parts.map(p=>p.text || "").join("") : "";
+      if(!out) throw new Error("Gemini 응답이 비어 있습니다.");
+      return out.trim();
+    }
+    if(cfg.provider === "anthropic"){
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": cfg.apiKey,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify({
+          model: cfg.model || AI_DEFAULT_MODELS.anthropic,
+          max_tokens: 4096,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }],
+          temperature: 0.4
+        })
+      });
+      const data = await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error((data.error && data.error.message) || ("Claude HTTP " + res.status));
+      const out = Array.isArray(data.content) ? data.content.filter(b=>b.type==="text").map(b=>b.text).join("") : "";
+      if(!out) throw new Error("Claude 응답이 비어 있습니다.");
+      return out.trim();
+    }
+    throw new Error("지원하지 않는 AI 제공자입니다.");
+  }
+
+  function buildMetaPromptForAI(taskText){
+    const styleOpt = v("optStyle");
+    const vendor = state.selected ? state.selected.vendor : "gpt";
+    const useXml = styleOpt === "xml" || (styleOpt === "auto" && vendor === "claude");
+    const formatGuide = useXml
+      ? "XML 태그 형식(<role>, <task>, <input_information>, <workflow>, <output_template>, <requirements>, <constraints>, <success_criteria>, <self_check>, <instructions>)으로 작성하세요."
+      : (vendor === "gpt"
+        ? "Markdown 형식(# 역할, # 출력 규격, # 작업, # 입력 정보, # 작업 절차, # 요구사항, # 제약 조건, # 성공 기준, # 자가 점검, # 진행 방식)으로 작성하고 출력 규격을 앞쪽에 배치하세요."
+        : "Markdown 형식(# 역할, # 작업, # 입력 정보, # 작업 절차, # 산출물 구조, # 요구사항, # 제약 조건, # 성공 기준, # 자가 점검, # 진행 방식)으로 작성하세요.");
+
+    const opts = [
+      "- 대상 독자: " + (v("optAudience") || "작업에 맞게 자동 설정 또는 【대상 독자】 슬롯"),
+      "- 말투: " + (v("optTone") || "【원하는 말투】"),
+      "- 분량: " + (v("optLength") || "【원하는 분량】"),
+      "- 결과 형식: " + (v("optFormat") || "제목·소제목·표 등 가장 읽기 좋은 구조"),
+      "- 제외 범위/피해야 할 점: " + (v("optAvoid") || "【제외할 범위 또는 피해야 할 점】"),
+      "- 응답 언어: " + v("optLang"),
+      "- 단계적 사고: " + (c("chkStep") ? "포함" : "생략"),
+      "- 정보 부족 시 먼저 질문: " + (c("chkAsk") ? "중요 질문 3개 이내 먼저 묻기" : "합리적 가정을 (가정)으로 표기해 진행"),
+      "- 자가 점검: " + (c("chkVerify") ? "제출 전 체크리스트 포함" : "생략"),
+      "- 추측 금지: " + (c("chkNoGuess") ? "근거 없으면 '확인 필요' 표기" : "보통"),
+      "- 반론·예외/리스크 점검: " + (c("chkEdge") ? "최소 3개 이상 포함" : "생략"),
+      "- 예시(Few-shot) 슬롯: " + (c("chkFewShot") ? "포함" : "생략")
+    ].join("\n");
+
+    const systemPrompt = [
+      "당신은 세계 최고 수준의 프롬프트 엔지니어입니다.",
+      "사용자가 하고 싶은 일을 받으면, 일반적인 껍데기 템플릿이 아니라 그 작업의 실제 도메인·전문성·맥락에 100% 특화된 실전용 고품질 프롬프트를 작성해 주세요.",
+      "규칙:",
+      "1. " + formatGuide,
+      "2. 사용자가 나중에 직접 채울 빈칸은 반드시 전각 꺾쇠 【항목명 (예: ...)】 형태로 작성하세요. (이 웹앱이 【...】를 자동으로 입력 폼으로 인식합니다.)",
+      "3. 사실(Fact)과 추정(Inference) 구분, 출처·근거 명시, 모르는 수치는 '확인 필요' 표기 원칙을 반드시 넣으세요.",
+      "4. 서론·인사·설명 없이 완성된 프롬프트 본문만 바로 출력하세요. 코드블록(```)으로 전체를 감싸지 마세요."
+    ].join("\n");
+
+    const userPrompt = "하고 싶은 일:\n" + taskText + "\n\n적용할 옵션:\n" + opts + "\n\n추천 대상 AI 모델: " + (state.selected ? state.selected.name : "범용 AI");
+    return { systemPrompt, userPrompt };
+  }
+
+  async function runAI(){
+    const text = document.getElementById("task").value.trim();
+    if(!text){ toast("먼저 하고 싶은 일을 적어 주세요 🙂"); document.getElementById("task").focus(); return; }
+    const cfg = loadAIConfig();
+    if(!cfg){
+      openAIKeyModal("먼저 개인 AI API 키를 입력해 주세요. 저장 후 바로 맞춤 프롬프트를 만들어 드려요.");
+      return;
+    }
+
+    state.cats = detectCats(text);
+    state.ranking = scoreModels(state.cats, text);
+    state.selected = state.ranking[0];
+    renderRanking();
+    document.getElementById("step2").classList.remove("hidden");
+    document.getElementById("step3").classList.remove("hidden");
+
+    const btn = document.getElementById("aiRunBtn");
+    const prevLabel = btn ? btn.textContent : "";
+    if(btn){ btn.disabled = true; btn.textContent = "⏳ AI가 프롬프트 작성 중…"; }
+    const box = document.getElementById("prompt");
+    if(box) box.value = "🤖 " + (AI_PROVIDER_NAMES[cfg.provider] || cfg.provider) + " (" + cfg.model + ")가 작업 문맥을 분석해 맞춤 프롬프트를 작성하고 있어요…";
+    document.getElementById("step3").scrollIntoView({behavior:"smooth"});
+
+    try{
+      const { systemPrompt, userPrompt } = buildMetaPromptForAI(text);
+      const generated = await callAIProvider(cfg, systemPrompt, userPrompt);
+      state.tpl = generated;
+      state.blanks = {};
+      renderBlanks();
+      renderPrompt();
+      toast("🤖 AI 맞춤 프롬프트 생성 완료!");
+    }catch(err){
+      toast("⚠️ AI 생성 실패: " + (err && err.message ? err.message : "네트워크 오류"), 3600);
+      buildPrompt();
+    }finally{
+      if(btn){ btn.disabled = false; btn.textContent = prevLabel; }
+    }
+  }
+
+  function openAIKeyModal(msg){
+    const modal = document.getElementById("aiKeyModal");
+    if(!modal) return;
+    const cfg = loadAIConfig();
+    const provEl = document.getElementById("aiProvider");
+    const modEl = document.getElementById("aiModel");
+    const keyEl = document.getElementById("aiApiKey");
+    const infoEl = document.getElementById("aiKeyInfo");
+    const msgEl = document.getElementById("aiKeyMsg");
+    if(cfg){
+      provEl.value = cfg.provider;
+      modEl.value = cfg.model;
+      keyEl.value = cfg.apiKey;
+      infoEl.textContent = (AI_PROVIDER_NAMES[cfg.provider] || cfg.provider) + " (" + cfg.model + ") 연결됨";
+      infoEl.className = "sync-info ok";
+    }else{
+      provEl.value = "openai";
+      modEl.value = AI_DEFAULT_MODELS.openai;
+      keyEl.value = "";
+      infoEl.textContent = "API 키 미설정 (기본 규칙 모드로 동작)";
+      infoEl.className = "sync-info";
+    }
+    if(msg){
+      msgEl.textContent = msg;
+      msgEl.className = "sync-msg";
+      msgEl.hidden = false;
+    }else{
+      msgEl.hidden = true;
+    }
+    if(typeof modal.showModal === "function") modal.showModal();
+  }
+
+  (function bindAIKeyModal(){
+    const modal = document.getElementById("aiKeyModal");
+    if(!modal) return;
+    const provEl = document.getElementById("aiProvider");
+    const modEl = document.getElementById("aiModel");
+    const keyEl = document.getElementById("aiApiKey");
+    const msgEl = document.getElementById("aiKeyMsg");
+    const showBtn = document.getElementById("aiKeyShow");
+
+    function setMsg(text, cls){
+      msgEl.textContent = text;
+      msgEl.className = "sync-msg" + (cls ? " " + cls : "");
+      msgEl.hidden = false;
+    }
+
+    provEl.addEventListener("change", ()=>{
+      const p = provEl.value;
+      const cur = modEl.value.trim();
+      if(!cur || Object.values(AI_DEFAULT_MODELS).includes(cur)){
+        modEl.value = AI_DEFAULT_MODELS[p] || "";
+      }
+    });
+
+    showBtn.addEventListener("click", ()=>{
+      const isPw = keyEl.type === "password";
+      keyEl.type = isPw ? "text" : "password";
+      showBtn.textContent = isPw ? "숨기기" : "보기";
+    });
+
+    document.getElementById("aiKeyBtn").addEventListener("click", ()=>openAIKeyModal());
+    document.getElementById("aiKeyClose").addEventListener("click", ()=>modal.close());
+    document.getElementById("aiKeyFootClose").addEventListener("click", ()=>modal.close());
+
+    document.getElementById("aiKeyForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const apiKey = keyEl.value.trim();
+      if(!apiKey){ setMsg("API 키를 입력해 주세요.", "err"); return; }
+      saveAIConfig({
+        provider: provEl.value,
+        model: modEl.value.trim() || AI_DEFAULT_MODELS[provEl.value],
+        apiKey
+      });
+      setMsg("저장했어요! 이제 '🤖 AI로 맞춤 프롬프트 생성'을 누르면 바로 동작해요.", "ok");
+      toast("🔑 AI 키를 저장했어요");
+    });
+
+    document.getElementById("aiKeyTestBtn").addEventListener("click", async ()=>{
+      const apiKey = keyEl.value.trim();
+      if(!apiKey){ setMsg("먼저 API 키를 입력해 주세요.", "err"); return; }
+      const testCfg = {
+        provider: provEl.value,
+        model: modEl.value.trim() || AI_DEFAULT_MODELS[provEl.value],
+        apiKey
+      };
+      setMsg("연결 확인 중…", "");
+      try{
+        const out = await callAIProvider(testCfg, "Reply with OK only.", "Say OK.");
+        setMsg("연결 성공! 응답: " + out.slice(0, 60), "ok");
+      }catch(err){
+        setMsg("연결 실패: " + (err && err.message ? err.message : "오류"), "err");
+      }
+    });
+
+    document.getElementById("aiKeyDelBtn").addEventListener("click", ()=>{
+      saveAIConfig(null);
+      keyEl.value = "";
+      setMsg("저장된 API 키를 삭제했어요.", "");
+      toast("API 키를 삭제했어요");
+    });
+
+    refreshAIKeyBadge();
+  })();
+
   /* ===================== 9. 시작 ===================== */
   const exBox = document.getElementById("examples");
   EXAMPLES.forEach(e=>{
@@ -1037,11 +1350,14 @@
     exBox.appendChild(b);
   });
   document.getElementById("task").addEventListener("keydown", e=>{
-    if(e.ctrlKey && e.key==="Enter") run();
+    if(e.ctrlKey && e.key==="Enter"){
+      if(loadAIConfig()) runAI(); else run();
+    }
   });
 
   /* 인라인 onclick 에서 부를 수 있게 전역으로 내보낸다 */
   window.run = run;
+  window.runAI = runAI;
   window.selectModel = selectModel;
   window.onBlank = onBlank;
   window.copyPrompt = copyPrompt;

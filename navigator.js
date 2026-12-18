@@ -132,7 +132,7 @@
     },
     report: {
       label:"보고서/문서",
-      kw:["보고서","보고","문서","기획서","품의","제안서","백서","리포트","작성","정리","회의록","공문"],
+      kw:["보고서","보고용","문서","기획서","기획안","품의","품의서","제안서","백서","리포트","회의록","공문","문서 작성","보고서 작성"],
       role:"대기업 경영기획실 출신의 문서 작성 전문가",
       criteria:"결론 우선(BLUF), 논리 전개, 근거의 충분성, 의사결정에 필요한 정보 완결성",
       avoid:"장황한 서론, 형용사·수식어 남발, 결론 없는 나열",
@@ -250,7 +250,7 @@
     },
     summary: {
       label:"요약/긴 문서",
-      kw:["요약","정리해","핵심","논문","pdf","긴 문서","페이지","대용량","전체 내용","읽고"],
+      kw:["요약","요약해","정리","정리해","핵심","논문","학위논문","초록","문헌","리뷰","pdf","긴 문서","페이지","대용량","전체 내용","읽고","발췌"],
       role:"핵심을 정확히 짚어내는 요약 전문가",
       criteria:"핵심 보존, 원문 충실성(환각 없음), 수치·날짜·고유명사 누락 방지, 원문 위치 추적 가능",
       avoid:"원문에 없는 해석 추가, 요약자 의견 섞기, 수치 임의 반올림",
@@ -603,7 +603,7 @@
     }
   };
   const DEFAULT_CAT = "report";
-  const LONG_KW = ["200페이지","100페이지","페이지","대용량","긴 문서","전체 문서","여러 파일","수백","방대한","책 한 권"];
+  const LONG_KW = ["200페이지","100페이지","페이지","대용량","긴 문서","전체 문서","여러 파일","수백","방대한","책 한 권","논문","학위논문","pdf","PDF"];
 
   const EXAMPLES = [
     "2025년 매출 엑셀 데이터를 분석해서 경영진 보고용 요약 보고서 작성",
@@ -628,12 +628,14 @@
     const t = text.toLowerCase();
     const found = [];
     for(const [key,c] of Object.entries(CATS)){
-      let hit = 0;
-      c.kw.forEach(k=>{ if(t.includes(k.toLowerCase())) hit++; });
-      if(hit>0) found.push({key, w:hit});
+      let hit = 0, len = 0;
+      c.kw.forEach(k=>{
+        if(t.includes(k.toLowerCase())){ hit++; len += k.length; }
+      });
+      if(hit>0) found.push({key, w:hit, len});
     }
-    found.sort((a,b)=>b.w-a.w);
-    if(!found.length) found.push({key:DEFAULT_CAT, w:1});
+    found.sort((a,b)=> b.w - a.w || b.len - a.len);
+    if(!found.length) found.push({key:DEFAULT_CAT, w:1, len:0});
     return found.slice(0,3);
   }
 

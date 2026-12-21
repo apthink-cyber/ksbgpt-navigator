@@ -11,7 +11,7 @@
   'use strict';
 
   var LS_KEY = 'promptbook.local.v1';
-  var THEME_KEY = 'promptbook.theme';
+  var THEME_KEY = 'ui_theme_mode';
   var ALL = '전체';
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -510,10 +510,8 @@
   var themeBtn = $('#themeBtn');
   function applyThemeIcon() {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    $('#themeIcon').outerHTML = dark
-      ? '<svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
-      : '<svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-    themeBtn.setAttribute('aria-label', dark ? '라이트 모드로 전환' : '다크 모드로 전환');
+    themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    themeBtn.setAttribute('aria-label', dark ? '화이트 테마로 전환' : '다크 테마로 전환');
   }
   themeBtn.addEventListener('click', function () {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
